@@ -52,6 +52,7 @@ public class SecurityConfig {
                                     "/api/v1/videos",
                                     "/api/v1/search",
                                     "/api/v1/video/*",
+                                    "/debug/fail",
                                     "/api/v1/categories",
                                     "/api/v1/publishStream")
                             .permitAll()

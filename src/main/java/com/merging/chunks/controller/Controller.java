@@ -1,9 +1,12 @@
 package com.merging.chunks.controller;
 
+import com.merging.chunks.BucketInterface;
 import com.merging.chunks.dto.PresignedDTO;
 import com.merging.chunks.dto.UploadIdsDTO;
+import com.merging.chunks.service.BucketRouter;
 import com.merging.chunks.service.DirService;
 import com.merging.chunks.service.S3MultipartService;
+import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -16,15 +19,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/file/")
+@AllArgsConstructor
 public class Controller {
     private final DirService dirService;
     private final S3MultipartService s3MultipartService;
+    private final BucketRouter bucketRouter;
     private final String UPLOAD_DIRECTORY = "C:\\Users\\Administrator\\Desktop\\ServletJsp\\chunks\\src\\main\\resources\\uploads";
 
-    public Controller(DirService dirService, S3MultipartService s3MultipartService) {
-        this.dirService = dirService;
-        this.s3MultipartService = s3MultipartService;
-    }
+
     @GetMapping("/hello")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> hello() {
@@ -61,9 +63,8 @@ public class Controller {
     @GetMapping("/CreateMultipartUpload")
     public ResponseEntity<UploadIdsDTO> createUploadId(@RequestParam("filename") String filename,
                                                        @RequestParam("filesize") BigInteger filesize) {
-
-//        System.out.println(idsDTO.getUploadId());
-        return s3MultipartService.getS3UploadId(filename, filesize);
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        return ResponseEntity.ok(selectedBucket.getS3UploadId(filename, filesize));
     }
 
 //    Chunk saving by server
@@ -81,14 +82,16 @@ public class Controller {
     @GetMapping("/testChunk")
     public ResponseEntity<?> checkUploadedChunk(@RequestParam("filename") String filename,
                                                 @RequestParam("filesize") BigInteger filesize) {
-       return s3MultipartService.testChunk(filename, filesize);
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        return ResponseEntity.ok(selectedBucket.testChunk(filename, filesize));
     }
 
 //    Cancel upload and remove from S3 Bucket
     @PostMapping("/cancelUpload")
     public ResponseEntity<?> abortMultipartUpload(@RequestParam("filename") String filename,
                                                   @RequestParam("uploadId") String uploadId) {
-       return s3MultipartService.abortMultipartUpload(uploadId, filename);
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        return selectedBucket.abortMultipartUpload(uploadId, filename);
     }
 
 //    Save uploaded metadata with eTag from client
@@ -98,7 +101,8 @@ public class Controller {
                                                      @RequestParam("partnumber") int partnumber,
                                                      @RequestParam("uploadid") String uploadId,
                                                      @RequestParam("totalparts") int totalparts) {
-        s3MultipartService
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        selectedBucket
                 .completePresignedUpload(filename, partnumber, uploadId, etag, totalparts);
         return ResponseEntity.ok("OK");
     }
@@ -108,8 +112,8 @@ public class Controller {
     public ResponseEntity<String> getPresignedUrl(@RequestParam("partnumber") Integer partnumber,
                                              @RequestParam("uploadId") String uploadId,
                                              @RequestParam("filename") String filename) {
-
-        String presignedUrl = s3MultipartService
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        String presignedUrl = selectedBucket
                 .getChunksPresignedUrl(filename, partnumber, uploadId);
 
         PresignedDTO pdto = new PresignedDTO();
@@ -125,9 +129,10 @@ public class Controller {
        return s3MultipartService.listObject(folder);
     }
 
-    @GetMapping("unfinishedUpload")
+    @GetMapping("/unfinishedUpload")
     public ResponseEntity<?> getUnfinishedFileUpload() {
-        return s3MultipartService.getUnfinishedFileUpload();
+        BucketInterface selectedBucket = bucketRouter.route("CloudFlare");
+        return selectedBucket.getUnfinishedFileUpload();
     }
 
     @PutMapping("/upload-transcodesegment")

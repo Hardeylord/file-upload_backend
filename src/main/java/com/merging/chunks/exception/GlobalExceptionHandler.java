@@ -6,6 +6,7 @@ package com.merging.chunks.exception;
 import com.merging.chunks.dto.apiresponse.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -15,17 +16,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.stream.Collectors;
 
-//@RestControllerAdvice
+@RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiResponse<Void> handleValidation(MethodArgumentNotValidException exception) {
-        String message = exception.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
-                .collect(Collectors.joining(", "));
-        return ApiResponse.error(message, "VALIDATION_ERROR");
+    @ExceptionHandler(UserNotFound.class)
+    public ResponseEntity<?> handleValidation(UserNotFound exception) {
+        var apiResp = ApiResponse.error(exception.getMessage(), String.valueOf(exception.status));
+        return new ResponseEntity<>(apiResp, exception.status);
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -53,9 +51,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ApiResponse<Void> handleResourceNotFound(ResourceNotFoundException exception) {
-        return ApiResponse.error(exception.getMessage(), "USERNAME OR EMAIL NOT FOUND");
+    public ResponseEntity<?> handleResourceNotFound(ResourceNotFoundException exception) {
+         var apiResp = ApiResponse.error(exception.getMessage(), exception.status.toString());
+        return new ResponseEntity<>(apiResp, exception.status);
     }
 
     @ExceptionHandler(InvalidTokenException.class)
@@ -77,9 +75,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ApiResponse<Void> handleGeneric(Exception exception) {
+    public ResponseEntity<?> handleGeneric(Exception exception) {
         log.error("UNEXPECTED ERROR : {}", exception.getMessage());
-        return ApiResponse.error(exception.getMessage(), "INTERNAL ERROR");
+        var apiResp = ApiResponse.error(exception.getMessage(), HttpStatus.FORBIDDEN.name());
+        return new ResponseEntity<>(apiResp, HttpStatus.FORBIDDEN);
     }
 }

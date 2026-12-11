@@ -1,6 +1,7 @@
 package com.merging.chunks.service;
 
 import com.merging.chunks.dto.TranscodeJob;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.MapRecord;
 import org.springframework.data.redis.connection.stream.ObjectRecord;
 import org.springframework.data.redis.connection.stream.StreamRecords;

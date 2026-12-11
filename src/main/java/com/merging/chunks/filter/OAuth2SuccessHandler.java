@@ -39,7 +39,6 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException {
         OAuth2User oauthUser = (OAuth2User) authentication.getPrincipal();
-        System.out.println("GOT HERE");
         if (oauthUser == null) {
             response.sendRedirect("/login?error=no_principal");
             return;
@@ -87,8 +86,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
 //        https://resumable-file-upload-ui.vercel.app/
-        response.sendRedirect("https://resumable-file-upload-ui.vercel.app/lessons/?login=success&type="+JWTToken);
-//        response.sendRedirect("http://localhost:5173/lessons/?login=success&type="+JWTToken);
+        response.sendRedirect("https://resumable-file-upload-ui.vercel.app/lessons/?login=success&type=google");
+//        response.sendRedirect("http://localhost:5173/lessons/?login=success&type=google");
     }
 
     private String generateUniqueUsername(String email) {

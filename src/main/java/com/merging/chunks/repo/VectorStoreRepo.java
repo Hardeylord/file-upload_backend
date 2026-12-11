@@ -1,0 +1,22 @@
+package com.merging.chunks.repo;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface VectorStoreRepo extends JpaRepository<Store, UUID> {
+
+    @Query(value = "SELECT * FROM vector_store", nativeQuery = true)
+    List<Store> getAll();
+
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE vector_store SET embedding = CAST(:floats AS vector) WHERE id=:id", nativeQuery = true)
+    void saveEmbeddings(@Param("floats") float[] floats,
+                       @Param("id") UUID id);
+}

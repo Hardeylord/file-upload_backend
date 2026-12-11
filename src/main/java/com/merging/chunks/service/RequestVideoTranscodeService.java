@@ -48,6 +48,7 @@ public class RequestVideoTranscodeService {
 
     public ResponseEntity<ReqVideoTrc> requestTranscode(String uploadId, String key, String title, String description, List<String> categories) {
         Optional<Uploads> uploads = uploadsRepo.findByStatus(uploadId);
+        log.info("REQ PROCESSING");
         if (uploads.isEmpty()) {
             log.warn("VIDEO STILL PROCESSING {}", uploadId);
             var response = new ReqVideoTrc("Upload still processing", true, "wait for video upload to complete");
@@ -74,6 +75,7 @@ public class RequestVideoTranscodeService {
         jobRegistry.createRedisJob(createJob(job, videoId));
         transcodingQueue.enqueue(job);
         var resp = new ReqVideoTrc("video now processing", false, "You will get an email for when your video is streamable");
+        log.info("VIDEO QUEUD {}",key);
         return ResponseEntity.ok(resp);
     }
 

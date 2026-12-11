@@ -37,18 +37,18 @@ public class AuthenticationController {
 
     @PostMapping("/refreshToken")
     public RefreshTokenService.authTokens refreshToken(HttpServletRequest request,
-                                            HttpServletResponse response,
-                                                       @RequestParam("rToken") String rToken) {
-        if (rToken !=null) {
-            return refreshTokenService.findByToken(rToken, response);
-        }
-        Cookie[] cookies = request.getCookies();
-        if (cookies == null) throw new RuntimeException("NO SET COOKIES ... LOGIN TO CONTINUE");
-        String refreshToken = Arrays.stream(cookies)
+                                            HttpServletResponse response
+            , @RequestParam(value = "rToken",required = false) String rToken) {
+        if (rToken == null || rToken.isBlank() || "null".equalsIgnoreCase(rToken.trim())) {
+            Cookie[] cookies = request.getCookies();
+            if (cookies == null) throw new RuntimeException("NO SET COOKIES ... LOGIN TO CONTINUE");
+            String refreshToken = Arrays.stream(cookies)
                     .filter(cookie -> "refresh_token".equals(cookie.getName()))
                     .map(Cookie::getValue)
                     .findFirst()
                     .orElseThrow(()-> new RuntimeException("NO SET COOKIES...Session Expired login again to continue"));
-        return refreshTokenService.findByToken(refreshToken, response);
+            return refreshTokenService.findByToken(refreshToken, response);
+        }
+        return refreshTokenService.findByToken(rToken, response);
     }
 }

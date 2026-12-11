@@ -3,8 +3,11 @@ package com.merging.chunks.service;
 //import com.fasterxml.jackson.databind.DeserializationFeature;
 //import com.fasterxml.jackson.databind.ObjectMapper;
 import com.merging.chunks.dto.MyUserDetails;
+import com.merging.chunks.exception.ResourceNotFoundException;
+import com.merging.chunks.exception.UserNotFound;
 import com.merging.chunks.model.Users;
 import com.merging.chunks.repo.UsersRepo;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -60,7 +63,8 @@ public class S3MultipartService {
     private final VectorStore vectorStore;
     private final ObjectMapper objectMapper;
     private final UsersRepo usersRepo;
-    public S3MultipartService(S3Client s3Client, S3Presigner s3Presigner, ChunksRepo chunksRepo, UploadsRepo uploadsRepo, VideoRepo videoRepo, ApplicationEventPublisher publisher, VectorStore vectorStore, ObjectMapper objectMapper, UsersRepo usersRepo) {
+    public S3MultipartService(@Qualifier("AWS_CLIENT") S3Client s3Client,
+                              @Qualifier("AWS_PRESIGNER") S3Presigner s3Presigner, ChunksRepo chunksRepo, UploadsRepo uploadsRepo, VideoRepo videoRepo, ApplicationEventPublisher publisher, VectorStore vectorStore, ObjectMapper objectMapper, UsersRepo usersRepo) {
         this.s3Client = s3Client;
         this.s3Presigner = s3Presigner;
         this.chunksRepo = chunksRepo;
@@ -74,13 +78,13 @@ public class S3MultipartService {
 
 
 //    Generate Upload Id
-    public ResponseEntity<UploadIdsDTO> getS3UploadId(String fileName, BigInteger fileSize) {
+    public UploadIdsDTO getS3UploadId(String fileName, BigInteger fileSize) {
 
         var securityContext = (MyUserDetails) Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
         assert securityContext != null;
         Optional<Users> user = findUser(securityContext.getId());
         if (user.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new UploadIdsDTO(null, null, true, "USER NOT FOUND, CREATE ACCOUNT OR LOGIN TO CONTINUE"));
+            throw new UserNotFound("USER NOT FOUND, CREATE ACCOUNT OR LOGIN TO CONTINUE", HttpStatus.NOT_FOUND);
         }
 
         CreateMultipartUploadResponse multiUploadResp = s3Client.createMultipartUpload(
@@ -99,7 +103,7 @@ public class S3MultipartService {
         fileUpload.setFileSize(fileSize);
         fileUpload.setUsers(user.get());
         uploadsRepo.save(fileUpload);
-        return ResponseEntity.ok(new UploadIdsDTO(fileName, uid, false, "UPLOAD ID GENERATED"));
+        return new UploadIdsDTO(fileName, uid, false, "UPLOAD ID GENERATED");
     }
 
     private Optional<Users> findUser(UUID id) {
@@ -107,7 +111,7 @@ public class S3MultipartService {
     }
 
 //    Returns Uploaded Chunk based on filename
-    public ResponseEntity<List<Integer>> testChunk(String filename, BigInteger filesize) {
+    public List<Integer> testChunk(String filename, BigInteger filesize) {
        Uploads uploads = uploadsRepo.findByFileNameAndFileSize(filename, filesize);
         String id = uploads.getUploadId();
         System.out.println("founded " + id);
@@ -119,7 +123,7 @@ public class S3MultipartService {
         List<Integer> parts = uploadedChunks.parts().stream().map(Part::partNumber).toList();
 
 
-            return ResponseEntity.ok().body(parts);
+            return parts;
     }
 
 //    chunk -> server -> S3 upload
@@ -201,7 +205,7 @@ public class S3MultipartService {
             return ResponseEntity.ok().build();
         } catch (S3Exception e) {
             System.out.println("s3err -> "+e.getMessage());
-            throw new RuntimeException(e);
+            throw new ResourceNotFoundException(e.getMessage(), HttpStatus.NOT_FOUND);
         }
     }
 

@@ -7,6 +7,7 @@ import com.merging.chunks.model.Uploads;
 import com.merging.chunks.repo.ChunksRepo;
 import com.merging.chunks.repo.UploadsRepo;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,7 @@ public class UploadPartListener {
     private final UploadsRepo uploadsRepo;
     private final String bucket = System.getenv("AWS_BUCKET");
 
-    public UploadPartListener(ChunksRepo chunksRepo, S3Client s3Client, UploadsRepo uploadsRepo) {
+    public UploadPartListener(ChunksRepo chunksRepo, @Qualifier("CloudFlare_CLIENT") S3Client s3Client, UploadsRepo uploadsRepo) {
         this.chunksRepo = chunksRepo;
         this.s3Client = s3Client;
         this.uploadsRepo = uploadsRepo;

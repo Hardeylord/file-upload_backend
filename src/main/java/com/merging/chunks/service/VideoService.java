@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class VideoService {
 
     private final String CLOUD_FRONT_URL = System.getenv("AWS_CLOUDFRONT_URL");
-
+    private final String R2_PUBLIC_URL = System.getenv("R2_PUBLIC_URL");
     private final VideoRepo videoRepo;
     private final VectorStore vectorStore;
     private final VideoTranscriptRepo transcriptRepo;
@@ -45,7 +45,7 @@ public class VideoService {
                 video.getTitle(),
                 video.getDescription(),
                 video.getCategories(),
-                CLOUD_FRONT_URL + video.getMasterplaylist(),
+                R2_PUBLIC_URL + video.getMasterplaylist(),
                 video.getDuration(),
                 video.getResolutions(),
                 videoTranscripts
